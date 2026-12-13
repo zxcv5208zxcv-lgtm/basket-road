@@ -549,6 +549,22 @@ html[data-theme="light"] .ct-fill{fill:rgba(30,50,80,.04)}
 .shop-item b{font-size:14px;font-weight:800}
 .shop-item p{font-size:11.5px;color:var(--muted);margin-top:2px;line-height:1.45}
 .price{font-size:13px;font-weight:900;color:var(--accent);white-space:nowrap}
+/* v3.3: 상점 카테고리·등급 */
+.shop-cat{display:flex;align-items:center;gap:7px;padding:14px 2px 2px;font-size:12.5px;letter-spacing:-.01em}
+.shop-cat .cic{font-size:14px}
+.shop-cat b{font-weight:900;color:var(--text2)}
+.shop-cat .cnt{margin-left:auto;font-size:10.5px;font-weight:800;color:var(--muted);background:var(--panel2);border:1px solid var(--line);padding:2px 7px;border-radius:999px}
+.rarline{display:flex;align-items:center;gap:6px;margin-top:3px}
+.rar{font-size:9.5px;font-weight:900;letter-spacing:.02em;padding:1.5px 6px;border-radius:6px;background:var(--panel3);color:var(--muted);border:1px solid var(--line)}
+.rar.rare{background:rgba(94,158,255,.14);color:#8fbcff;border-color:rgba(94,158,255,.34)}
+.rar.legend{background:linear-gradient(135deg,#ffd166,#ff9f45);color:#2a1a00;border-color:rgba(255,209,102,.7)}
+.legendnote{color:#ffd166;font-weight:800}
+.shop-item.rare{border-color:rgba(94,158,255,.34)}
+.shop-item.legend{border-color:rgba(255,209,102,.5);background:linear-gradient(150deg,rgba(255,209,102,.13),var(--panel) 62%);box-shadow:0 6px 20px rgba(255,160,40,.10)}
+.shop-item.legend .ic{background:linear-gradient(150deg,rgba(255,209,102,.22),var(--panel2));border-color:rgba(255,209,102,.42)}
+.btn-legend{background:linear-gradient(135deg,#ffd166,#ff9f45);color:#2a1a00;border:0;font-weight:900}
+.legendstrip{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:11px;background:linear-gradient(135deg,rgba(255,209,102,.14),rgba(255,159,69,.04));border:1px solid rgba(255,209,102,.28);font-size:11.5px;font-weight:900;color:#ffd166}
+.btn-legend:disabled{opacity:.55}
 .deltas{display:flex;flex-wrap:wrap;gap:5px}
 .delta{font-size:11px;font-weight:800;padding:3px 7px;border-radius:7px;background:var(--good-soft);color:var(--good)}
 .delta.minus{background:var(--bad-soft);color:var(--bad)}
@@ -820,8 +836,8 @@ html[data-theme="light"] .ct-fill{fill:rgba(30,50,80,.04)}
         <div class="kv"><span class="k">게임 이름</span><span class="v tiny">베스킷 로드 (BasketRoad)</span></div>
         <div class="kv"><span class="k">부제</span><span class="v tiny">농구선수 커리어 시뮬레이터</span></div>
         <div class="kv"><span class="k">저장 키</span><span class="v tiny num">benchToMvp.v1</span></div>
-        <div class="kv"><span class="k">버전</span><span class="v tiny num" id="ver">3.2.0</span></div>
-        <div class="kv"><span class="k">v3.2 업데이트</span><span class="v tiny">포지션별 특성 47종 · 리롤 2회 · 집중 육성 교체 · 성장 완화</span></div>
+        <div class="kv"><span class="k">버전</span><span class="v tiny num" id="ver">3.3.0</span></div>
+        <div class="kv"><span class="k">v3.3 업데이트</span><span class="v tiny">아시안 게임·올림픽 국가대표 · 병역 특례(군 면제) · 전설 장비 상점</span></div>
         <div class="kv"><span class="k">v3.1 업데이트</span><span class="v tiny">키 잠재력·키 성장 · 용돈/장학금 수입</span></div>
         <div class="kv"><span class="k">리그</span><span class="v tiny">가상 · KPL / ABL / EBL / USB</span></div>
         <p class="notice mt12">실존 리그·구단·선수와 무관한 가상 세계입니다. 등장하는 이름·기록은 모두 창작입니다.</p>
@@ -1104,7 +1120,13 @@ const TEAM_DEF = {
     ['sacramento_capital','새크라멘토 캐피털','SC','#5A3A12','#F0D3A0',66]
   ],
   ARMY: [
-    ['sangmu','상무 농구단','SU','#2C3E50','#B8C6D6',70]
+    ['sangmu','상무 농구단','SU','#2C3E50','#B8C6D6',70],
+    /* v3.3: 상무는 리그가 아니라 D리그·실업·대학 선발과 연습경기를 치른다
+       (상대 풀이 비면 원정 경기 상대 점수가 0으로 나오던 버그 수정) */
+    ['dl_allstars','D리그 올스타','DA','#33404F','#AEBECD',68],
+    ['univ_allstars','대학 선발','UA','#1F5C99','#8FD0FF',66],
+    ['industry_club','실업 연합','IN','#4A3B2E','#D9B98A',65],
+    ['reserve_select','상비군 선발','RS','#3A4A57','#B9C9DA',63]
   ]
 };
 
@@ -1115,31 +1137,116 @@ for (const lg in TEAM_DEF) {
 }
 const TEAM_BY_ID = {};
 for (const lg in TEAMS) for (const t of TEAMS[lg]) TEAM_BY_ID[t.id] = t;
+/* v3.3: 현역 복무 시즌 표시용(리그 풀에는 넣지 않는다) */
+TEAM_BY_ID['duty'] = { id:'duty', name:'육군 훈련소', abbr:'군', c1:'#3d4a35', c2:'#9aa88a', str:40, league:'ARMY' };
 
-/* 상점 아이템: price는 KPL 기준(만원). 리그 배율은 리그 tier로 계산 */
+/* ---------- v3.3: 상점 카테고리 · 등급 ---------- */
+const ITEM_CATS = [
+  { k:'shoe',    name:'농구화 · 기어',     ic:'👟' },
+  { k:'train',   name:'트레이닝 장비',     ic:'🏋️' },
+  { k:'recover', name:'리커버리 · 영양',   ic:'🧊' },
+  { k:'mental',  name:'멘탈 · 전술',       ic:'🧠' },
+  { k:'lux',     name:'럭셔리 · 시그니처', ic:'💎' }
+];
+const RARITY = {
+  normal: { name:'일반', cls:'' },
+  rare:   { name:'희귀', cls:'rare' },
+  legend: { name:'전설', cls:'legend' }
+};
+
+/* 상점 아이템: price는 KPL 기준(만원). 리그 배율은 리그 tier로 계산
+   v3.3 효과 키 — grow(능력치 성장 가중) · focus · injury · aging · award ·
+   cond(시즌당 컨디션) · morale(구매 시 사기) · moraleSeason(시즌당 사기) ·
+   clutch(승부처 성공 확률 +) · train(훈련 성장 배율 +) · sim(경기 득점 배율 +) */
 const ITEMS = [
-  { id:'shoes', name:'농구화', ic:'👟', price:900,
+  /* -------- 농구화 · 기어 -------- */
+  { id:'shoes', name:'농구화', ic:'👟', price:900, cat:'shoe', rarity:'normal',
     desc:'가벼운 접지력. 운동능력 성장 +6%, 부상 위험 -8%.',
     grow:{ at:.06 }, injury:-0.08 },
-  { id:'shoot_coach', name:'개인 슈팅 코치', ic:'🎯', price:2600,
+  { id:'carbon_shoes', name:'카본 경량 농구화', ic:'👟', price:2400, cat:'shoe', rarity:'rare',
+    desc:'접지와 반발력. 운동능력 성장 +10%, 돌파 성장 +4%, 부상 위험 -10%.',
+    grow:{ at:.10, dr:.04 }, injury:-0.10 },
+  { id:'air23', name:"'에어 23' 전설의 시그니처 농구화", ic:'👟', price:16000, cat:'shoe', rarity:'legend',
+    desc:'코트를 바꾼 한 쌍. 슈팅·운동능력 성장 +10%, 승부처 성공 +5%p, 경기 득점 +5%.',
+    grow:{ sh:.10, at:.10 }, clutch:0.05, sim:{ ppg:0.05 }, injury:-0.06 },
+
+  /* -------- 트레이닝 장비 -------- */
+  { id:'weights', name:'웨이트 트레이닝 세트', ic:'🏋️', price:1700, cat:'train', rarity:'normal',
+    desc:'리바운드 성장 +10%, 수비 성장 +6%.', grow:{ rb:.10, df:.06 } },
+  { id:'shoot_coach', name:'개인 슈팅 코치', ic:'🎯', price:2600, cat:'train', rarity:'normal',
     desc:'주 3회 개인 교정. 슈팅 성장 +18%, 집중 능력치 성장 +4%.',
     grow:{ sh:.18 }, focus:0.04 },
-  { id:'chamber', name:'냉각 회복 챔버', ic:'🧊', price:4600,
-    desc:'경기 후 회복. 노화 저항 +25%, 부상 위험 -18%.',
-    aging:0.25, injury:-0.18 },
-  { id:'weights', name:'웨이트 트레이닝 세트', ic:'🏋️', price:1700,
-    desc:'리바운드 성장 +10%, 수비 성장 +6%.',
-    grow:{ rb:.10, df:.06 } },
-  { id:'video', name:'비디오 분석실', ic:'🎬', price:2800,
-    desc:'패스 성장 +14%, 수비 성장 +8%, 농구 IQ 상승.',
-    grow:{ ps:.14, df:.08 } },
-  { id:'mental', name:'멘탈 코치', ic:'🧠', price:3200,
-    desc:'큰 경기 강함. 수상 판정 +4%, 집중 능력치 성장 +6%.',
-    award:0.04, focus:0.06 },
-  { id:'nutrition', name:'전담 영양사', ic:'🥗', price:2100,
-    desc:'운동능력 성장 +8%, 노화 저항 +10%.',
-    grow:{ at:.08 }, aging:0.10 }
+  { id:'plyo', name:'플라이오 점프 박스', ic:'🦵', price:3000, cat:'train', rarity:'rare',
+    desc:'폭발적인 첫 스텝. 운동능력 성장 +16%, 돌파 성장 +6%.',
+    grow:{ at:.16, dr:.06 } },
+  { id:'splash30', name:"'스플래시 30' 무한 슈팅 머신", ic:'🎯', price:14000, cat:'train', rarity:'legend',
+    desc:'공이 림에 닿기 전에 다음 공이 온다. 슛 훈련 효율 +45%, 슈팅 성장 +22%, 승부처 슛 +4%p.',
+    grow:{ sh:.22 }, train:{ sh:0.45 }, clutch:0.04 },
+
+  /* -------- 리커버리 · 영양 -------- */
+  { id:'nutrition', name:'전담 영양사', ic:'🥗', price:2100, cat:'recover', rarity:'normal',
+    desc:'운동능력 성장 +8%, 노화 저항 +10%.', grow:{ at:.08 }, aging:0.10 },
+  { id:'sleep', name:'수면·회복 클리닉', ic:'🛌', price:1800, cat:'recover', rarity:'normal',
+    desc:'시즌마다 컨디션 +3, 부상 위험 -6%.', cond:3, injury:-0.06 },
+  { id:'chamber', name:'냉각 회복 챔버', ic:'🧊', price:4600, cat:'recover', rarity:'normal',
+    desc:'경기 후 회복. 노화 저항 +25%, 부상 위험 -18%.', aging:0.25, injury:-0.18 },
+  { id:'king23', name:"'킹 23' 크라이오 리커버리 포드", ic:'👑', price:22000, cat:'recover', rarity:'legend',
+    desc:'컨디션 회복 극대화. 노화 저항 +40%, 부상 위험 -25%, 시즌 컨디션 +5, 운동능력 성장 +6%.',
+    aging:0.40, injury:-0.25, cond:5, grow:{ at:.06 } },
+
+  /* -------- 멘탈 · 전술 -------- */
+  { id:'video', name:'비디오 분석실', ic:'🎬', price:2800, cat:'mental', rarity:'normal',
+    desc:'패스 성장 +14%, 수비 성장 +8%, 농구 IQ 상승.', grow:{ ps:.14, df:.08 } },
+  { id:'mental', name:'멘탈 코치', ic:'🧠', price:3200, cat:'mental', rarity:'normal',
+    desc:'큰 경기 강함. 수상 판정 +4%, 집중 능력치 성장 +6%.', award:0.04, focus:0.06 },
+  { id:'general21', name:"'제너럴 21' 전술 태블릿", ic:'📋', price:12000, cat:'mental', rarity:'legend',
+    desc:'상대 패턴을 실시간으로 읽는다. 패스 성장 +18%, 수비 성장 +12%, 승부처 +4%p, 수상 판정 +3%.',
+    grow:{ ps:.18, df:.12 }, clutch:0.04, award:0.03 },
+
+  /* -------- 럭셔리 · 시그니처 -------- */
+  { id:'mamba', name:"'블랙 맘바' 8/24 풋워크 킷", ic:'🐍', price:12000, cat:'lux', rarity:'legend',
+    desc:'미로 같은 풋워크. 돌파 성장 +18%, 슈팅 성장 +8%, 승부처 +5%p, 경기 득점 +3%.',
+    grow:{ dr:.18, sh:.08 }, clutch:0.05, sim:{ ppg:0.03 } },
+  { id:'chrono', name:'럭셔리 크로노그래프', ic:'⌚', price:7000, cat:'lux', rarity:'rare',
+    desc:'코트 밖의 품격. 사기 +8, 시즌마다 사기 +1, 수상 판정 +2%.',
+    morale:8, moraleSeason:1, award:0.02 },
+  { id:'supercar', name:'시그니처 슈퍼카', ic:'🏎️', price:26000, cat:'lux', rarity:'rare',
+    desc:'팬과 언론의 시선이 따라온다. 사기 +12, 시즌마다 사기 +1.5, 수상 판정 +3%.',
+    morale:12, moraleSeason:1.5, award:0.03 }
 ];
+const ITEM_BY_ID = {}; ITEMS.forEach(function(it){ ITEM_BY_ID[it.id] = it; });
+const LEGEND_ITEMS = ITEMS.filter(function(it){ return it.rarity === 'legend'; });
+
+/* =========================================================================
+   v3.3 — 국가대표 국제대회 (4년 주기 · 아시안 게임 / 세계선수권 / 올림픽)
+   cycle: 연도 % 4 값. need: 대표팀 발탁 기준(OVR + 시즌 활약).
+   tier: [8강, 4강, 결승] 상대 전력. exemption: 병역 특례 조건.
+   ========================================================================= */
+const INTL_DEFS = [
+  { kind:'AG', name:'아시안 게임', ic:'🥇', need:63, tier:[70,75,79], exemption:'gold', cycle:[2],
+    hosts:['카이렌','마레도','루미나','세이렌','하나마치'],
+    opps:['일본','중국','필리핀','이란','호주','대만','레바논','카타르'] },
+  { kind:'WC', name:'세계선수권', ic:'🌐', need:73, tier:[76,82,87], exemption:null, cycle:[3],
+    hosts:['마닐라','세비야','베를린','부에노스'],
+    opps:['미국','스페인','프랑스','세르비아','호주','캐나다','독일','아르헨티나'] },
+  { kind:'OL', name:'올림픽', ic:'🔥', need:78, tier:[82,88,93], exemption:'medal', cycle:[0],
+    hosts:['브리즈번','로스앤젤레스','파리','도쿄'],
+    opps:['미국','스페인','프랑스','세르비아','호주','캐나다','그리스','이탈리아'] }
+];
+const INTL_BY_KIND = {}; INTL_DEFS.forEach(function(d){ INTL_BY_KIND[d.kind] = d; });
+function intlForYear(year){
+  for (let i = 0; i < INTL_DEFS.length; i++){
+    if (INTL_DEFS[i].cycle.indexOf(((year % 4) + 4) % 4) >= 0) return INTL_DEFS[i];
+  }
+  return null;
+}
+function makeIntlEvent(kind, year){
+  const d = INTL_BY_KIND[kind];
+  if (!d) return null;
+  const idx = Math.abs(Math.floor((year - 2030) / 4)) % d.hosts.length;
+  return { id: kind + '_' + year, kind: kind, name: d.name, ic: d.ic, year: year,
+    host: d.hosts[idx], need: d.need, tier: d.tier.slice(), exemption: d.exemption, opps: d.opps };
+}
 
 /* ---------- v2: 훈련 (시즌 준비) ----------
    grow: 시즌 종료 시 직접 오르는 능력치(포인트, v3.2에서 상승폭 30% 하향) / cond: 컨디션 / trust: 감독 신뢰 / morale: 사기
@@ -1485,6 +1592,7 @@ const ACH_GROUPS = [
   { k:'hs',    name:'고교' },
   { k:'col',   name:'대학' },
   { k:'pro',   name:'프로' },
+  { k:'intl',  name:'국가대표' },
   { k:'world', name:'해외' },
   { k:'usb',   name:'USB' },
   { k:'rec',   name:'기록' }
@@ -1632,9 +1740,27 @@ const ACH_DEFS = [
   { id:'ovr_90',      ic:'🧬', g:'rec', name:'OVR 90',           hint:'종합 능력치 90을 찍는다.',
     when:function(S){ return Math.max(S.ovr || 0, S.peakOvr || 0) >= 90; } },
   { id:'army',        ic:'🎖', g:'rec', name:'상무 입대',        hint:'병역을 위해 상무 농구단에 입대한다.',
-    when:function(S){ return !!(S.flags && S.flags.enlisted); } },
+    when:function(S){ return !!(S.flags && S.flags.enlisted && S.militaryKind !== 'active'); } },
   { id:'army_back',   ic:'🪖', g:'rec', name:'상무 전역',        hint:'상무 복무를 마치고 코트로 돌아온다.',
-    when:function(S){ return !!(S.flags && S.flags.militaryDone); } },
+    when:function(S){ return !!(S.flags && S.flags.militaryDone && S.militaryKind !== 'active' && !S.flags.exempt); } },
+  { id:'duty',        ic:'🫡', g:'rec', name:'현역 복무',        hint:'현역으로 입대해 2시즌을 코트 밖에서 보낸다.',
+    when:function(S){ return !!(S.flags && S.flags.enlisted && S.militaryKind === 'active'); } },
+  { id:'legend_item', ic:'💎', g:'rec', name:'전설의 장비',      hint:'상점에서 전설 등급 장비를 산다.',
+    when:function(S){ return (S.items || []).some(function(id){ return ITEM_BY_ID[id] && ITEM_BY_ID[id].rarity === 'legend'; }); } },
+
+  /* ---------------- v3.3: 국가대표 · 국제대회 ---------------- */
+  { id:'nt_debut', ic:'🇰🇷', g:'intl', name:'국가대표 데뷔',   hint:'국가대표로 국제대회에 출전한다.',
+    when:function(S){ return !!(S.intlHistory && S.intlHistory.length); } },
+  { id:'ag_medal', ic:'🏅', g:'intl', name:'아시안 게임 메달', hint:'아시안 게임에서 메달을 따낸다.',
+    when:function(S){ return (S.intlHistory || []).some(function(h){ return h.kind === 'AG' && h.medal; }); } },
+  { id:'ag_gold',  ic:'🥇', g:'intl', name:'아시안 게임 금메달', hint:'아시안 게임에서 금메달을 따낸다.',
+    when:function(S){ return (S.intlHistory || []).some(function(h){ return h.kind === 'AG' && h.medal === 'gold'; }); } },
+  { id:'wc_medal', ic:'🌐', g:'intl', name:'세계선수권 메달', hint:'세계선수권에서 메달을 따낸다.',
+    when:function(S){ return (S.intlHistory || []).some(function(h){ return h.kind === 'WC' && h.medal; }); } },
+  { id:'ol_medal', ic:'🔥', g:'intl', name:'올림픽 메달',     hint:'올림픽에서 메달을 따낸다.',
+    when:function(S){ return (S.intlHistory || []).some(function(h){ return h.kind === 'OL' && h.medal; }); } },
+  { id:'exempt',   ic:'🎖', g:'intl', name:'병역 특례',       hint:'아시안 게임 금메달 또는 올림픽 메달로 병역 특례를 받는다.',
+    when:function(S){ return !!(S.flags && S.flags.exempt); } },
   { id:'grade_s',     ic:'🏛', g:'rec', name:'S등급 은퇴',       hint:'은퇴 커리어 카드에서 S 이상의 등급을 받는다.',
     when:function(S){ return !!(S.retireInfo && S.retireInfo.grade && String(S.retireInfo.grade.g).charAt(0) === 'S'); } },
   { id:'retire',      ic:'🌅', g:'rec', name:'은퇴',             hint:'선수 생활을 마치고 커리어 카드를 만든다.',
@@ -1872,6 +1998,35 @@ function archCpctMul(S, key){
 function heightGrowing(S){
   return !!(S && S.heightTarget && S.height < S.heightTarget);
 }
+/* ---------- v3.3: 장비 효과 집계 ---------- */
+function itemBonus(S, key){
+  let v = 0;
+  if (!S || !S.items) return v;
+  for (const id of S.items){
+    const it = ITEM_BY_ID[id];
+    if (it && typeof it[key] === 'number') v += it[key];
+  }
+  return v;
+}
+function itemMap(S, key){
+  const out = {};
+  if (!S || !S.items) return out;
+  for (const id of S.items){
+    const it = ITEM_BY_ID[id];
+    if (it && it[key]) for (const k in it[key]) out[k] = (out[k] || 0) + it[key][k];
+  }
+  return out;
+}
+function itemSimMul(S, key){
+  const m = itemMap(S, 'sim');
+  return 1 + (m[key] || 0);
+}
+function itemNames(S, rarity){
+  if (!S || !S.items) return [];
+  return S.items.map(function(id){ return ITEM_BY_ID[id]; })
+    .filter(function(it){ return it && (!rarity || it.rarity === rarity); })
+    .map(function(it){ return it.name; });
+}
 function heightChipText(S){
   if (!S) return '';
   const t = S.height + 'cm';
@@ -1911,12 +2066,12 @@ function incomeLabelFor(lg){
   if (isProLeague(lg)) return '연봉';
   const d = AMATEUR_INCOME[lg];
   return d ? d.label : '용돈';
-}
-/* 시즌 수입: 프로는 연봉, 중학·고교·프렙은 부모님 용돈 + 장려금, 대학은 장학금 */
+}/* 시즌 수입: 프로는 연봉, 중학·고교·프렙은 부모님 용돈 + 장려금, 대학은 장학금 */
 function computeIncome(S, rec){
   const lg = S.league, parts = [];
   if (lg === 'ARMY'){
-    parts.push({ label:'상무 봉급', amount: S.salary || LEAGUES.ARMY.salary[0] });
+    const active = !!(S.military && S.military.kind === 'active');
+    parts.push({ label: active ? '군 복무 수당' : '상무 봉급', amount: S.salary || (active ? 600 : LEAGUES.ARMY.salary[0]) });
   } else if (isProLeague(lg)){
     if (S.salary) parts.push({ label:'연봉', amount: S.salary });
   } else {
@@ -1992,8 +2147,7 @@ function estMinutes(S){
   return clamp(m, 2, 39);
 }
 function estimatePPG(S, minutes){
-  const a = S.attrs, L = LEAGUES[S.league];
-  const team = TEAM_BY_ID[S.teamId] || { str: leagueAvgStr(S.league) };
+  const a = S.attrs, L = LEAGUES[S.league];  const team = TEAM_BY_ID[S.teamId] || { str: leagueAvgStr(S.league) };
   const base = LEAGUE_BASE_OVR[S.league] || 65;
   const teamStars = (team.str - base) * 0.5;
   const usg = clamp(0.80 + (S.ovr - base) * 0.012 - Math.max(0, teamStars) * 0.008, 0.68, 1.16);
@@ -2003,6 +2157,7 @@ function estimatePPG(S, minutes){
   let ppg = ppg36 * (minutes / 36);
   if (S.pos === 'PG' || S.pos === 'SG') ppg *= 1.02;
   ppg *= archMul(S, 'ppg');
+  ppg *= itemSimMul(S, 'ppg');                 /* v3.3: 전설 장비의 경기 득점 보정 */
   const moraleF = 1 + (((S.morale == null ? 60 : S.morale) - 60) * 0.0018);
   return Math.max(0.3, ppg * clamp(moraleF, 0.9, 1.1));
 }
@@ -2287,9 +2442,11 @@ function applyGrowth(S, rec, trainId){
   /* v2: 이번 시즌 훈련 — 성장과 별개로 직접 오르는 능력치 (잠재력과 무관하게 몸에 남는다) */
   const tr = TRAIN_BY_ID[trainId] || null;
   if (tr && tr.grow){
+    /* v3.3: 훈련 장비 배율(예: '스플래시 30' → 슛 훈련 효율 +45%) */
+    const trm = itemMap(S, 'train');
     for (const k in tr.grow){
       const cap = Math.max(S.attrs[k], Math.min(99, S.potential + 3));
-      S.attrs[k] = clamp(S.attrs[k] + tr.grow[k], 20, cap);
+      S.attrs[k] = clamp(S.attrs[k] + tr.grow[k] * (1 + (trm[k] || 0)), 20, cap);
     }
   }
 
@@ -2441,6 +2598,7 @@ function updateMeters(S, rec){
 
   /* 컨디션: 많이 뛴 선수는 소모되고, 적게 뛴 선수는 천천히 회복된다 */
   let dc = clamp(-(rec.minutes - 26) * 0.30 - (rec.injured ? 5 : 0) - (archOf(S).condDrain || 0), -6, 5);
+  dc += itemBonus(S, 'cond');                       /* v3.3: 회복 장비 */
   S.condition = clamp((S.condition == null ? 75 : S.condition) + dc, 20, 100);
 
   let dm = 0;
@@ -2450,6 +2608,7 @@ function updateMeters(S, rec){
   if (rec.injured) dm -= 4;
   if (rec.roleKey === 'bench') dm -= 3;
   if (rec.roleChange === 'up') dm += 3;
+  dm += itemBonus(S, 'moraleSeason');               /* v3.3: 럭셔리 아이템의 꾸준한 사기 */
   S.morale = clamp((S.morale == null ? 60 : S.morale) + dm, 0, 100);
   return { trust: round1(dt), cond: round1(dc), morale: round1(dm) };
 }
@@ -2477,6 +2636,7 @@ function cpct(S, key){
   p += ((S.condition == null ? 75 : S.condition) - 70) * 0.0008;
   p += (S.ovr - (LEAGUE_BASE_OVR[S.league] || 65)) * 0.0035;
   p -= ((L.diff || 1) - 1) * 0.55;
+  p += clamp(itemBonus(S, 'clutch'), 0, 0.10);   /* v3.3: 전설 장비의 승부처 보정 */
   p *= archCpctMul(S, key);                     /* v3.1: 키 잠재력(단신=스피드·슛, 초장신=골밑) */
   return clamp(p, 0.10, 0.88);
 }
@@ -2795,7 +2955,7 @@ function simProjectTeam(S, team){
 }
 function simPickOpponent(S, team, isFinal, rank){
   const list = simLeaguePool(S).filter(function(t){ return t.id !== team.id; });
-  if (!list.length) return { id: 'opp', name: '상대팀', abbr: 'OPP', c1: '#2b4a8a', c2: '#9cc3ff' };
+  if (!list.length) return { id: 'opp', name: '상대팀', abbr: 'OPP', c1: '#2b4a8a', c2: '#9cc3ff', str: 68 };
   const sorted = list.slice().sort(function(a, b){ return b.str - a.str; });
   if (isFinal) return (rank <= 1 ? sorted[0] : sorted[Math.min(1, sorted.length - 1)]);
   return sorted[rint(0, Math.min(3, sorted.length - 1))];
@@ -2886,15 +3046,20 @@ function buildSimGame(S){
   const myPts = clamp(Math.round(Math.max(est.ppg * rr(1.25, 1.6), mins >= 8 ? 6 : 2)), 2, 56);
   const matePts = Math.round(rr(40, 58));
   const teamPts = myPts + matePts;
-  const strength = (team.str - opp.str) * 0.9 + (S.ovr - base) * 0.55;
+  /* v3.3: 상대 전력이 비어 있어도(단일 팀 리그 등) 점수가 NaN·0이 되지 않게 막는다 */
+  const oppStr = (opp && isFinite(opp.str)) ? opp.str : 68;
+  const teamStr = isFinite(team.str) ? team.str : 66;
+  const strength = (teamStr - oppStr) * 0.9 + (S.ovr - base) * 0.55;
   let margin;
   if (isFinal){
     margin = Math.round(clamp(strength * 0.30 + rr(-6, 6), -9, 9));
   } else {
     margin = Math.round(clamp(strength * 0.3 + rr(-8, 8), -13, 13));
   }
+  if (!isFinite(margin)) margin = chance(0.5) ? 1 : -1;
   if (margin === 0) margin = chance(strength >= 0 ? 0.6 : 0.4) ? 1 : -1;
-  const oppPts = clamp(teamPts - margin, 40, 140);
+  let oppPts = clamp(teamPts - margin, 40, 140);
+  if (!isFinite(oppPts)) oppPts = Math.max(40, teamPts);
 
   const wMy = [0.24, 0.24, 0.24, 0.28];
   const wMate = [0.25, 0.25, 0.24, 0.26];
@@ -3286,11 +3451,17 @@ function simTriggerClutch(g){
   pc.pending = true;
   const diff = g.myScore - g.oppScore;
   if (pc.id === 'last_shot'){
-    pc.event.title = diff >= 0 ? '종료 8초 전, 리드 중' : '종료 8초 전, ' + (-diff) + '점 차';
-    pc.event.scene = (diff >= 0 ? '한 골 차 승부. ' : (-diff) + '점 차로 뒤진 채 ') + '마지막 공격. 공은 내 손에 있다.';
+    /* v3.3: 실제 점수 차를 그대로 표시 (예전에는 무조건 '한 골 차'로 고정됐다) */
+    const gap = Math.abs(diff);
+    const lead = diff > 0;
+    pc.event.title = '종료 8초 전, ' + (gap === 0 ? '동점' : gap + '점 ' + (lead ? '리드' : '차'));
+    pc.event.scene = (gap === 0 ? '동점 상황. ' : lead ? gap + '점 리드. ' : gap + '점 차로 뒤진 채 ') +
+      '마지막 공격. 공은 내 손에 있다.';
   }
   if (pc.id === 'free_throws'){
-    pc.event.title = diff >= 0 ? '리드 상황, 자유투 두 개' : (-diff) + '점 차, 자유투 두 개';
+    const gap = Math.abs(diff);
+    pc.event.title = diff > 0 ? (gap === 0 ? '동점, 자유투 두 개' : gap + '점 리드, 자유투 두 개')
+      : (gap === 0 ? '동점, 자유투 두 개' : gap + '점 차, 자유투 두 개');
   }
   simLog(g, 'q', '⏸ 승부처 — ' + pc.event.title, 0);
   simShowClutchPanel(g);
@@ -3610,7 +3781,7 @@ function simShowEnd(g){
    FLOW — 게임 상태·시즌 진행·오프시즌 이벤트·은퇴
    ========================================================================= */
 const SAVE_KEY = 'benchToMvp.v1';
-const GAME_VERSION = '3.2.0';
+const GAME_VERSION = '3.3.0';
 
 function newState(opts){
   const o = opts || {};
@@ -3646,7 +3817,9 @@ function newState(opts){
     trust: 42, condition: 78, morale: 58,
     train: null, setup: null, lastDelta: null, simGame: null,
     seasonMods: { ppg: 0, win: 0, award: 0 },
-    flags: { rookieDone: false, militaryDone: false, declared: false, proDebut: false, enlisted: false },
+    flags: { rookieDone: false, militaryDone: false, declared: false, proDebut: false, enlisted: false, exempt: false },
+    militaryKind: null,
+    intl: null, intlDone: {}, intlHistory: [],
     awards: { rookie:0, sixth:0, allstar:0, allleague:0, scoring:0, assists:0, ring:0, fmvp:0, mvp:0 },
     /* v3: 업적 · 개인 최고 기록 */
     ach: {},
@@ -3735,6 +3908,14 @@ function migrateState(S){
   S.awards = S.awards || { rookie:0, sixth:0, allstar:0, allleague:0, scoring:0, assists:0, ring:0, fmvp:0, mvp:0 };
   S.items = S.items || [];
   S.focus = S.focus || [];
+  /* v3.3: 병역 특례 · 국가대표 · 복무 종류 */
+  if (S.flags.exempt === undefined) S.flags.exempt = false;
+  if (S.militaryKind === undefined) S.militaryKind = null;
+  S.intl = S.intl || null;
+  S.intlDone = (S.intlDone && typeof S.intlDone === 'object') ? S.intlDone : {};
+  S.intlHistory = S.intlHistory || [];
+  if (S.military && !S.military.kind) S.military.kind = 'sangmu';
+  if (!S.militaryKind && S.flags.enlisted) S.militaryKind = 'sangmu';
   /* v3.2: 특성 · 집중 육성 교체 */
   if (S.traitId && !S.traitName && TRAIT_BY_ID[S.traitId]) S.traitName = TRAIT_BY_ID[S.traitId].name;
   if (S.focusSwaps === undefined) S.focusSwaps = 0;
@@ -3794,6 +3975,11 @@ function clearSave(){ try { localStorage.removeItem(SAVE_KEY); } catch(e){} }
 /* ---------- 시즌 준비: 훈련 선택 ---------- */
 function beginSeasonSetup(S){
   if (S.retired) return null;
+  /* v3.3: 현역 복무 시즌은 훈련·경기 없이 바로 시즌 결과로 넘어간다 */
+  if (S.military && S.military.kind === 'active' && S.military.left > 0){
+    startDutySeason(S);
+    return null;
+  }
   S.setup = {
     season: S.year,
     before: {
@@ -3985,6 +4171,217 @@ function startSeason(S){
   return rec;
 }
 
+/* =========================================================================
+   v3.3 — 국가대표 · 국제대회 · 병역 특례
+   프로 진출 이후 4년 주기로 대표팀 발탁 기회가 열린다.
+   아시안 게임 금메달(또는 올림픽 메달) → 병역 특례(군 면제).
+   ========================================================================= */
+const INTL_ROUNDS = ['8강', '4강', '결승'];
+const MEDAL_NAME = { gold:'금메달', silver:'은메달', bronze:'동메달' };
+
+function intlEventForSeason(S){
+  if (!S || S.stage !== 'PRO') return null;
+  if (S.league === 'ARMY') return null;
+  if (S.age < 18 || S.age > 29) return null;
+  const d = intlForYear(S.year);
+  if (!d) return null;
+  if (d.kind === 'AG' && S.nation !== 'KR') return null;   /* 아시안 게임은 한국 국적만 */
+  /* 아시안 게임은 U23 대표팀(만 23세 이하) + 와일드카드(OVR 78 이상) */
+  if (d.kind === 'AG' && S.age > 23 && S.ovr < 78) return null;
+  const ev = makeIntlEvent(d.kind, S.year);
+  if (!ev) return null;
+  if (S.intlDone && S.intlDone[ev.id]) return null;
+  return ev;
+}
+function intlCallupScore(S){
+  const last = S.lastSeason;
+  const perf = last ? (last.perf || 0) : 0;
+  const ppg = last ? (last.ppg || 0) : 0;
+  let sc = S.ovr + clamp((perf - 20) * 0.18, -4, 4) + Math.min(3, ppg * 0.06);
+  if (S.awards && S.awards.allstar) sc += 1;
+  return round1(sc);
+}
+function intlEligible(S, ev){ return intlCallupScore(S) >= ev.need; }
+/* 다음 국제대회(허브 표시용) */
+function nextIntlEvent(S){
+  if (!S) return null;
+  for (let y = Math.max(S.year, 2026); y <= Math.max(S.year, 2026) + 8; y++){
+    const d = intlForYear(y);
+    if (!d) continue;
+    if (d.kind === 'AG' && S.nation !== 'KR') continue;
+    const ev = makeIntlEvent(d.kind, y);
+    if (S.intlDone && S.intlDone[ev.id]) continue;
+    return ev;
+  }
+  return null;
+}
+function intlPct(S, key){
+  const a = S.attrs;
+  let p;
+  if (key === 'sh') p = 0.10 + a.sh * 0.0079;
+  else if (key === 'ps') p = 0.12 + a.ps * 0.0076;
+  else p = 0.10 + a.df * 0.0079;
+  p += ((S.condition == null ? 75 : S.condition) - 70) * 0.0012;
+  p += ((S.morale == null ? 60 : S.morale) - 60) * 0.0010;
+  p += clamp(itemBonus(S, 'clutch'), 0, 0.10);
+  p *= archCpctMul(S, key);
+  return clamp(p, 0.18, 0.85);
+}
+function intlStart(S, ev){
+  S.intl = { id: ev.id, kind: ev.kind, name: ev.name, ic: ev.ic, year: ev.year, host: ev.host,
+    ri: 0, schedule: INTL_ROUNDS.slice(), rounds: [], opp: null, used: [], medal: null, done: false, tier: ev.tier };
+  S.condition = clamp((S.condition == null ? 75 : S.condition) - 3, 20, 100);
+  S.morale = clamp((S.morale == null ? 60 : S.morale) + 6, 0, 100);
+  S.story.push({ age: S.age, tag: '국가대표 발탁',
+    text: `${ev.name} 대표팀 최종 명단에 이름을 올렸다. ${ev.year} · ${ev.host}.` });
+  S.feed.push(feedLine('스포츠 인사이드', `[속보] ${S.name}, ${ev.name} 대표팀 발탁. "${ev.host}에서 금메달을 노린다."`));
+  S.queue.unshift({ kind: 'intl_game', data: {} });
+}
+/* 한 경기(핵심 승부처) 결과 계산 → 다음 라운드 또는 대회 종료 */
+function intlResolve(S, key, p, swing){
+  const t = S && S.intl;
+  if (!t || t.done) return null;
+  const ok = chance(p);
+  const label = t.schedule[t.ri] || '결승';
+  const tier = label === '3·4위전' ? (t.tier[1] || 78) : (t.tier[t.ri] == null ? 80 : t.tier[t.ri]);
+  const opp = t.opp || '상대';
+  let my = 70 + (S.ovr - 70) * 0.50 + ((S.condition == null ? 75 : S.condition) - 72) * 0.04 + rr(-3.5, 3.5);
+  let op = tier + rr(-5, 5);
+  if (ok) my += swing; else op += Math.max(2, Math.round(swing * 0.55));
+  my = Math.round(clamp(my, 45, 135));
+  op = Math.round(clamp(op, 45, 135));
+  if (my === op){ if (ok) my += 2; else op += 2; }
+  const win = my > op;
+  const lines = {
+    sh: ok ? ['결정적인 순간, 내 손에서 슛이 림을 갈랐다.', '마지막 공격을 내가 끝냈다.']
+           : ['내 슛이 림을 외면했다. 흐름이 넘어갔다.', '결정적인 슛이 짧았다.'],
+    ps: ok ? ['내 패스가 결정적인 득점으로 이어졌다.', '동료를 살린 패스가 경기를 풀었다.']
+           : ['패스가 상대 손에 걸렸다. 역습을 허용했다.', '마지막 패스가 어긋났다.'],
+    df: ok ? ['마지막 수비를 내가 막아냈다.', '상대 에이스를 완벽하게 묶었다.']
+           : ['수비가 뚫렸다. 상대가 쉽게 득점했다.', '막아야 할 순간에 한 발 늦었다.']
+  };
+  const line = pick(lines[key] || lines.sh);
+  t.rounds.push({ label: label, opp: opp, my: my, op: op, win: win, ok: ok, line: line });
+  t.used = t.used || [];
+  if (t.used.indexOf(opp) < 0) t.used.push(opp);
+  t.opp = null;
+  S.records = S.records || { bestPts: 0, bestReb: 0, bestAst: 0, triple: 0, clutchWin: 0, clutchHard: 0 };
+  if (win){
+    t.ri++;
+    if (t.ri >= t.schedule.length) return intlFinish(S, label === '3·4위전' ? 'bronze' : 'gold');
+    S.queue.unshift({ kind: 'intl_game', data: {} });
+    return null;
+  }
+  if (label === '4강'){
+    t.schedule = ['8강', '4강', '3·4위전'];
+    t.ri = 2;
+    S.queue.unshift({ kind: 'intl_game', data: {} });
+    return null;
+  }
+  if (label === '결승') return intlFinish(S, 'silver');
+  return intlFinish(S, null);
+}
+function intlFinish(S, medal){
+  const t = S.intl;
+  if (!t) return null;
+  t.medal = medal;
+  t.done = true;
+  S.intlHistory = S.intlHistory || [];
+  S.intlHistory.push({ id: t.id, kind: t.kind, name: t.name, year: t.year, medal: medal,
+    rounds: t.rounds.map(function(r){ return { label: r.label, opp: r.opp, my: r.my, op: r.op, win: r.win }; }) });
+  S.intlDone = S.intlDone || {};
+  S.intlDone[t.id] = medal || 'none';
+  const mname = MEDAL_NAME[medal] || '';
+  const rec = t.rounds.map(function(r){ return r.label + ' ' + r.opp + ' ' + r.my + '-' + r.op + (r.win ? ' 승' : ' 패'); }).join(' · ');
+  if (medal){
+    S.story.push({ age: S.age, tag: t.name + ' ' + mname,
+      text: `${t.name} ${mname}. (${rec}) 대표팀 유니폼을 입고 세계 무대에서 이름을 남겼다.` });
+    S.feed.push(feedLine('농구타임즈', `[${t.name}] ${S.name}, ${mname} 획득. "태극마크의 무게를 알았다."`));
+    S.morale = clamp((S.morale == null ? 60 : S.morale) + 10, 0, 100);
+  } else {
+    S.story.push({ age: S.age, tag: t.name + ' 탈락',
+      text: `${t.name}에서 메달을 따지 못했다. (${rec})` });
+    S.feed.push(feedLine('바스켓워치', `${S.name}, ${t.name} 메달 실패. "다음 대회는 다르다."`));
+  }
+  /* 병역 특례 판정 */
+  const d = INTL_BY_KIND[t.kind];
+  const gets = S.nation === 'KR' && !S.flags.exempt && d && (
+    (d.exemption === 'gold' && medal === 'gold') ||
+    (d.exemption === 'medal' && !!medal));
+  if (gets){
+    S.flags.exempt = true;
+    S.story.push({ age: S.age, tag: '병역 특례',
+      text: `${t.name} ${mname}. 병역 특례(군 면제) 대상자가 되어 병역 공백 없이 커리어를 이어간다.` });
+    S.feed.push(feedLine('스포츠 인사이드', `${S.name}, ${t.name} ${mname} → 병역 특례 확정. "이제 농구만 생각한다."`));
+    S.morale = clamp((S.morale == null ? 60 : S.morale) + 12, 0, 100);
+  }
+  S.queue.unshift({ kind: 'intl_report', data: {} });
+  return null;
+}
+function intlBadges(S){
+  if (!S || !S.intlHistory || !S.intlHistory.length) return [];
+  const out = [];
+  S.intlHistory.forEach(function(h){
+    const m = MEDAL_NAME[h.medal];
+    if (m) out.push({ ic: h.medal === 'gold' ? '🥇' : h.medal === 'silver' ? '🥈' : '🥉',
+      text: h.name + ' ' + m, tone: h.medal === 'gold' ? 'gold' : '' });
+  });
+  if (S.flags && S.flags.exempt) out.push({ ic:'🎖', text:'병역 특례 (군 면제)', tone:'green' });
+  else if (S.militaryKind === 'active') out.push({ ic:'🪖', text:'현역 복무', tone:'' });
+  else if (S.flags && S.flags.militaryDone) out.push({ ic:'🎖', text:'상무 전역', tone:'' });
+  return out;
+}
+function serviceStatusText(S){
+  if (!S) return '';
+  if (S.flags && S.flags.exempt) return '병역 특례 확정 (면제)';
+  if (S.military && S.military.left > 0) return (S.militaryKind === 'active' ? '현역 복무 중' : '상무 복무 중') + ' · ' + S.military.left + '시즌 남음';
+  if (S.flags && S.flags.militaryDone) return '병역 완료';
+  if (S.nation !== 'KR') return '해당 없음';
+  if (S.stage !== 'PRO') return '프로 진출 후 (만 26세부터)';
+  if (S.age >= 26) return '미해결 · 입대 시즌';
+  return '미해결 · 만 26세부터 입대 가능 (D-' + (26 - S.age) + ')';
+}
+
+/* 현역 복무 시즌 — 코트 대신 훈련소에서 보낸다(경기 없음) */
+function startDutySeason(S){
+  if (!S) return null;
+  const before = { attrs: Object.assign({}, S.attrs), ovr: S.ovr };
+  const drop = { at:-1.4, dr:-1.0, sh:-0.9, df:-0.6, rb:-0.4, ps:-0.3 };
+  for (const k of ATTR_KEYS) S.attrs[k] = round1(clamp(S.attrs[k] + drop[k], 20, 99));
+  const pre = Object.assign({}, before.attrs);
+  S.ovr = ovrOf(S.attrs, S.pos);
+  S.condition = clamp((S.condition == null ? 75 : S.condition) + 8, 20, 100);
+  S.morale = clamp((S.morale == null ? 60 : S.morale) - 6, 0, 100);
+  S.trust = clamp((S.trust == null ? 45 : S.trust) + 2, 0, 100);
+  const inc = computeIncome(S, null);
+  S.money = Math.round((S.money + inc.total) * 100) / 100;
+  const delta = { attrs:{}, trust:2, cond:8, morale:-6, ovr: S.ovr - before.ovr };
+  for (const k of ATTR_KEYS) delta.attrs[k] = round1(S.attrs[k] - pre[k]);
+  const rec = {
+    year: S.year, label: seasonLabel(S.year), age: S.age,
+    league: 'ARMY', leagueName: '군 복무(현역)', leagueShort: '현역',
+    teamId: 'duty', teamName: '육군 훈련소', teamAbbr: '군', c1: '#3d4a35', c2: '#9aa88a',
+    roleKey: 'bench', roleLabel: '복무 중',
+    games: 0, minutes: 0, ppg: 0, rpg: 0, apg: 0, spg: 0, bpg: 0, fg: 0, tp: 0,
+    injured: false, teamRank: 0, teamResult: '복무 시즌', champion: false,
+    ovrStart: before.ovr, ovrEnd: S.ovr, awards: [], salary: S.salary,
+    perf: 0, duty: true, delta: delta, income: inc,
+    highlights: ['입대 전 몸 상태를 유지하는 데 집중했다.', '야간 훈련 뒤에 몰래 슛 자세를 잡아 봤다.'],
+    feed: [feedLine('농구갤', `${S.name}, 현역 복무 중. "코트가 이렇게 그립다"`)]
+  };
+  rec.narrative = '한 시즌을 코트 밖에서 보냈다. 경기는 없었고, 몸은 조금 무거워졌다. 복귀를 믿고 기다린다.';
+  rec.newAch = evaluateAchievements(S, rec);
+  S.seasons.push(rec);
+  S.seasonNo++;
+  S.lastSeason = rec;
+  S.growth = delta.attrs;
+  S.lastDelta = delta;
+  S.peakOvr = Math.max(S.peakOvr || 0, S.ovr, before.ovr);
+  S.phase = 'result';
+  saveGame(S);
+  return rec;
+}
+
 /* ---------- 오프시즌 ---------- */
 function advanceOffseason(S){
   if (!S.lastSeason) return;
@@ -4003,17 +4400,19 @@ function advanceOffseason(S){
   S.trust = clamp((S.trust == null ? 45 : S.trust) + (48 - (S.trust == null ? 45 : S.trust)) * 0.15, 0, 100);
   S.morale = clamp((S.morale == null ? 60 : S.morale) + (58 - (S.morale == null ? 60 : S.morale)) * 0.25, 0, 100);
 
-  /* 상무 복무 처리 */
+  /* 상무·현역 복무 처리 */
   if (S.league === 'ARMY' && S.military){
     S.military.left--;
     if (S.military.left <= 0){
+      const isActive = S.military.kind === 'active';
       S.league = S.military.returnLeague;
       S.teamId = S.military.returnTeamId;
       S.salary = 0;
       S.flags.militaryDone = true;
       const t = TEAM_BY_ID[S.teamId];
-      S.story.push({ age: S.age, tag: '제대', text: `상무 복무를 마치고 ${t ? t.name : '원 소속팀'}로 복귀했다.` });
-      S.feed.push(feedLine('스포츠 인사이드', `${S.name}, 상무 제대 후 복귀. "농구가 더 간절해졌다."`));
+      S.story.push({ age: S.age, tag: isActive ? '전역' : '제대',
+        text: (isActive ? '현역 복무를 마치고 ' : '상무 복무를 마치고 ') + (t ? t.name : '원 소속팀') + '로 복귀했다.' });
+      S.feed.push(feedLine('스포츠 인사이드', `${S.name}, ${isActive ? '전역' : '상무 제대'} 후 복귀. "농구가 더 간절해졌다."`));
       S.military = null;
     }
   }
@@ -4059,8 +4458,23 @@ function buildQueue(S){
     /* 드래프트를 선언하지 않으면 아래 이벤트도 볼 수 있게 큐를 이어감 */
   }
 
-  /* 3) 병역 (KPL 소속 한국 국적 선수) */
-  if (S.nation === 'KR' && !S.flags.militaryDone && S.league === 'KPL' && S.age >= 24){
+  /* 3) v3.3: 국가대표 국제대회 — 프로 진출 이후 4년 주기, OVR·시즌 활약 기준 */
+  const ie = intlEventForSeason(S);
+  if (ie){
+    if (intlEligible(S, ie)){
+      q.push({ kind: 'intl_callup', data: { id: ie.id, kind: ie.kind, year: ie.year } });
+    } else if (!S.intlDone || !S.intlDone[ie.id]){
+      S.intlDone = S.intlDone || {};
+      S.intlDone[ie.id] = 'miss';
+      S.story.push({ age: S.age, tag: '대표팀 탈락',
+        text: `${ie.name} 대표팀 최종 명단에서 제외됐다. 발탁 기준(OVR ${Math.round(ie.need)})에 미달했다.` });
+      S.feed.push(feedLine('농구갤', `${S.name}, ${ie.name} 대표팀 명단 탈락. "다음에는 부를 수밖에 없을 것"`));
+    }
+  }
+
+  /* 4) 병역 (한국 국적 프로 선수 · 만 26세부터, 만 28세에는 강제) */
+  if (S.nation === 'KR' && !S.flags.militaryDone && !S.flags.exempt &&
+      (isProLeague(S.league) || S.league === 'KPL') && S.age >= 26){
     q.push({ kind: 'military' });
     S.queue = q; return;                     /* 병역 결정 시즌에는 계약 협상 없음 */
   }
@@ -4329,26 +4743,125 @@ const EVENT_FACTORIES = {
 
   /* 병역 */
   military: function(S){
+    if (S.flags && S.flags.exempt){
+      return {
+        title: '병역 특례 확인',
+        sub: '국가대표 메달 · 병역 특례',
+        body: '국가대표 국제대회 메달로 병역 특례 대상자가 되었습니다.\n더는 병역 이벤트가 발생하지 않으며, 커리어는 끊기지 않습니다.',
+        options: [ { label: '특례 확인', desc: '병역 의무가 해결된 상태입니다.', tag:'ok',
+          apply: function(st){ st.flags.militaryDone = true; } } ]
+      };
+    }
     const isLate = S.age >= 27;
     const force = S.age >= 28;
     const opts = [
-      { label: '지금 입대', desc: '2시즌 상무 복무 후 원 소속팀 복귀.', rec: isLate, tag:'enlist', apply: function(st){
-        st.military = { returnLeague: st.league, returnTeamId: st.teamId, left: 2 };
+      { label: '상무 농구단 입대', desc: '2시즌 복무 · 경기·훈련 유지 · 제대 후 원 소속팀 복귀', rec: !force, tag:'enlist', apply: function(st){
+        st.military = { kind:'sangmu', returnLeague: st.league, returnTeamId: st.teamId, left: 2 };
         st.league = 'ARMY'; st.teamId = 'sangmu'; st.salary = 3600; st.contract = 0;
-        st.flags.enlisted = true;
-        st.story.push({age:st.age, tag:'입대', text:'상무 농구단 입대. 2시즌 복무 후 복귀 예정.'});
+        st.flags.enlisted = true; st.militaryKind = 'sangmu';
+        st.story.push({age:st.age, tag:'상무 입대', text:'상무 농구단 입대. 2시즌 복무 후 복귀 예정. 경기 감각은 유지된다.'});
         st.feed.push(feedLine('스포츠 인사이드', `${st.name}, 상무 입대. "돌아와서 더 강해지겠다."`));
+      }},
+      { label: '현역 입대', desc: '2시즌 공백 · 경기 없음 · 능력치 소폭 하락 · 복귀 후 재적응 필요', tone:'warn', tag:'active', apply: function(st){
+        st.military = { kind:'active', returnLeague: st.league, returnTeamId: st.teamId, left: 2 };
+        st.league = 'ARMY'; st.teamId = 'duty'; st.salary = 600; st.contract = 0;
+        st.flags.enlisted = true; st.militaryKind = 'active';
+        st.story.push({age:st.age, tag:'현역 입대', text:'현역 입대. 2시즌 동안 코트를 떠난다. 복귀 후 자리를 다시 만들어야 한다.'});
+        st.feed.push(feedLine('스포츠 인사이드', `${st.name}, 현역 입대. "2년 뒤에 다시 뛴다."`));
       }}
     ];
     if (!force) opts.push({ label: isLate ? '그래도 유예' : '1년 유예', desc: '한 시즌 더 뛰고 내년에 결정. 팬 여론은 조금 나빠진다.', tone:'warn', tag:'defer', apply: function(st){
       st.feed.push(feedLine('농구갤', `${st.name} 병역 유예. "언제 갈 건지" 말이 많다.`));
     }});
+    const medalHint = S.nation === 'KR' && !S.flags.exempt
+      ? '\n아시안 게임 금메달(또는 올림픽 메달)을 따면 병역 특례로 이 의무가 사라집니다.' : '';
     return {
       title: '병역 의무',
       sub: S.age + '세 · 대한민국 국적',
-      body: (force ? '더는 미룰 수 없습니다. ' : isLate ? '더는 미루기 어렵습니다. ' : '') + '상무 농구단에서 2시즌 복무하면 병역이 해결됩니다.\n' +
-        '복무 중에도 리그 경기는 뛸 수 있지만, 소속팀과 계약은 끊깁니다. 제대 후 복귀는 보장되지 않습니다.',
+      body: (force ? '더는 미룰 수 없습니다. ' : isLate ? '더는 미루기 어렵습니다. ' : '') +
+        '상무 농구단에서 2시즌 복무하면 경기 감각을 유지한 채 병역을 해결할 수 있습니다.\n' +
+        '현역으로 가면 2시즌을 코트 밖에서 보내고, 복귀 후 자리를 다시 잡아야 합니다.' + medalHint,
       options: opts
+    };
+  },
+
+  /* v3.3: 국가대표 발탁 */
+  intl_callup: function(S, d){
+    const ev = makeIntlEvent(d.kind, d.year);
+    if (!ev) return null;
+    const score = intlCallupScore(S);
+    return {
+      title: ev.ic + ' 국가대표 발탁',
+      sub: ev.name + ' · ' + ev.year + ' · ' + ev.host,
+      body: '대한민국 대표팀 최종 명단에 이름이 올랐습니다.\n' +
+        '대회는 8강 → 4강 → 결승 순서로 진행되고, 각 경기의 승부처에서 직접 선택합니다.\n' +
+        (ev.exemption === 'gold' ? '아시안 게임 금메달을 따면 병역 특례(군 면제)가 확정됩니다.'
+         : ev.exemption === 'medal' ? '올림픽에서 메달(금·은·동)을 따면 병역 특례가 확정됩니다.'
+         : '세계선수권은 명예와 업적만 남깁니다. (병역 특례 없음)') +
+        '\n\n대표팀 평가: ' + Math.round(score) + ' / 기준 ' + Math.round(ev.need),
+      options: [
+        { label: '대표팀 합류', desc: '국가대표 유니폼을 입는다. 컨디션 -3 · 사기 +6', rec: true, tag:'accept',
+          apply: function(st){ intlStart(st, ev); } },
+        { label: '소속팀에 집중', desc: '대표팀을 고사하고 몸을 관리한다. 사기 -4 · 감독 신뢰 +2', tag:'decline',
+          apply: function(st){
+            st.intlDone = st.intlDone || {}; st.intlDone[ev.id] = 'declined';
+            st.morale = clamp((st.morale == null ? 60 : st.morale) - 4, 0, 100);
+            st.trust = clamp((st.trust == null ? 45 : st.trust) + 2, 0, 100);
+            st.feed.push(feedLine('농구갤', `${st.name}, ${ev.name} 대표팀 고사. "소속팀에 집중하겠다"`));
+          } }
+      ]
+    };
+  },
+
+  /* v3.3: 국제대회 경기(승부처) */
+  intl_game: function(S){
+    const t = S.intl;
+    if (!t || t.done) return null;
+    const d = INTL_BY_KIND[t.kind];
+    const label = t.schedule[t.ri] || '결승';
+    const used = t.used || [];
+    const oppList = d.opps.filter(function(x){ return used.indexOf(x) < 0; });
+    t.opp = oppList.length ? pick(oppList) : pick(d.opps);
+    const prev = t.rounds.length ? t.rounds[t.rounds.length - 1] : null;
+    const pSh = intlPct(S, 'sh'), pPs = intlPct(S, 'ps'), pDf = intlPct(S, 'df');
+    const pickKey = { PG:'ps', SG:'sh', SF:'sh', PF:'dr', C:'dr' }[S.pos] || 'sh';
+    const pSc = pickKey === 'ps' ? pPs : intlPct(S, 'sh');
+    return {
+      title: '🏀 ' + t.name + ' ' + label,
+      sub: t.host + ' · 대한민국 vs ' + t.opp,
+      body: (prev ? prev.label + ' ' : '') + (prev ? (prev.my + '-' + prev.op + (prev.win ? ' 승리. ' : ' 패배. ')) : '') +
+        '마지막 2분, 한 골 차 승부. 공격과 수비의 갈림길에서 선택해야 합니다.\n' +
+        '내 능력치와 컨디션에 따라 성공 확률이 달라집니다.',
+      options: [
+        { label: '내가 슛을 던진다', desc: '성공 확률 ' + Math.round(pSc * 100) + '% · 성공 시 +7점 / 실패 시 실점', p: round2(pSc), tag:'sh',
+          apply: function(st){ intlResolve(st, 'sh', pSc, 7); } },
+        { label: '동료에게 넘긴다', desc: '성공 확률 ' + Math.round(pPs * 100) + '% · 성공 시 +5점 / 실패 시 턴오버', p: round2(pPs), tag:'ps',
+          apply: function(st){ intlResolve(st, 'ps', pPs, 5); } },
+        { label: '수비로 막아낸다', desc: '성공 확률 ' + Math.round(pDf * 100) + '% · 성공 시 실점 차단 / 실패 시 실점', p: round2(pDf), tag:'df',
+          apply: function(st){ intlResolve(st, 'df', pDf, 6); } }
+      ]
+    };
+  },
+
+  /* v3.3: 국제대회 결과 */
+  intl_report: function(S){
+    const t = S.intl;
+    if (!t) return null;
+    const mname = MEDAL_NAME[t.medal];
+    const lines = t.rounds.map(function(r){
+      return r.label + ' vs ' + r.opp + ' — ' + r.my + ' : ' + r.op + (r.win ? ' 승리' : ' 패배');
+    });
+    const got = evaluateAchievements(S, null);
+    const achLine = got.length ? '\n\n🏆 새 업적: ' + got.map(function(id){ return ACH_BY_ID[id] ? ACH_BY_ID[id].ic + ' ' + ACH_BY_ID[id].name : id; }).join(', ') : '';
+    return {
+      title: (mname ? MEDAL_NAME[t.medal] + ' · ' : '') + t.name + ' 결과',
+      sub: t.year + ' · ' + t.host,
+      body: lines.join('\n') +
+        '\n\n' + (mname ? '대한민국 ' + mname + '.' : '메달 없이 대회를 마쳤습니다.') +
+        (S.flags.exempt && t.medal && (t.kind === 'AG' || t.kind === 'OL') ? '\n🎖 병역 특례(군 면제)가 확정되었습니다.' : '') +
+        achLine,
+      options: [ { label: '계속', desc: '오프시즌을 이어간다.', tag:'ok',
+        apply: function(st){ st.intl = null; } } ]
     };
   },
 
@@ -4585,7 +5098,14 @@ function lifeStory(S, t){
   const first = ps[0], best = ps.slice().sort((x,y)=>y.perf-x.perf)[0];
   const out = [];
   out.push(`${first.label} ${first.teamName}에서 프로에 데뷔했다. 첫 시즌 ${first.roleLabel}, 평균 ${first.ppg}점 ${first.rpg}리바운드.`);
-  if (S.nation === 'KR' && S.flags.militaryDone) out.push('상무에서의 2시즌은 커리어의 쉼표였다. 돌아온 코트는 더 넓게 느껴졌다.');
+  if (S.flags && S.flags.exempt) out.push('국가대표 무대에서 메달을 따내며 병역 특례를 받았다. 커리어에는 공백이 없었다.');
+  else if (S.militaryKind === 'active') out.push('현역 복무로 2시즌을 코트 밖에서 보냈다. 돌아온 코트는 낯설었지만 다시 자리를 만들었다.');
+  else if (S.nation === 'KR' && S.flags.militaryDone) out.push('상무에서의 2시즌은 커리어의 쉼표였다. 돌아온 코트는 더 넓게 느껴졌다.');
+  if (S.intlHistory && S.intlHistory.length){
+    const medals = S.intlHistory.filter(function(h){ return h.medal; }).map(function(h){ return h.name + ' ' + MEDAL_NAME[h.medal]; });
+    out.push(medals.length ? '태극마크를 달고 ' + medals.join(', ') + '를 목에 걸었다.'
+      : '국가대표 유니폼을 입고 ' + S.intlHistory.length + '번의 국제대회를 뛰었다. 메달은 없었다.');
+  }
   out.push(`${best.label} 시즌이 정점이었다. ${best.teamName}에서 평균 ${best.ppg}점 ${best.apg}어시스트, ${best.teamResult}.`);
   const aw = [];
   if (a.mvp) aw.push('정규리그 MVP ' + a.mvp + '회');
@@ -4719,7 +5239,8 @@ function registerHall(S){
     if (rows[i].me && rows[i].at === e.at && rows[i].name === e.name) { idx = i; break; }
   }
   if (idx < 0) for (let i = 0; i < rows.length; i++) if (rows[i].me && rows[i].score === e.score){ idx = i; break; }
-  S.hallRank = {
+  /* 저장이 차단된 브라우저(사생활 보호 모드)에서는 순위를 만들지 않는다 — '0위' 표시 방지 */
+  S.hallRank = idx < 0 ? null : {
     rank: idx + 1,
     total: rows.length,
     pct: Math.max(1, Math.round((idx + 1) / rows.length * 100))
@@ -4803,7 +5324,8 @@ function nextGoal(S){
   if (S.stage === 'HS' || S.stage === 'PREP') return '대학 진학 · 드래프트 지명';
   if (S.stage === 'COLLEGE') return '드래프트 지명 (' + draftProjection(S).label + ')';
   if (!S.awards.allstar) return '첫 올스타 선정';
-  if (S.nation === 'KR' && !S.flags.militaryDone && S.league === 'KPL' && S.age >= 23) return '병역 해결';
+  if (S.nation === 'KR' && !S.flags.militaryDone && !S.flags.exempt && S.stage === 'PRO' && S.age >= 23)
+    return '병역 해결 — 아시안 게임 금메달';
   if (!S.awards.allleague) return '올-리그 팀 진입';
   if (!S.awards.ring) return '챔피언십 우승';
   if (!S.awards.mvp) return '정규리그 MVP';
@@ -5232,6 +5754,38 @@ function incomeNote(S){
   if (isProLeague(S.league) || S.league === 'ARMY') return '연봉은 시즌 종료 시 지급되고, 장비는 상점에서 삽니다.';
   return incomeLabelFor(S.league) + ' ' + incomeValueText(S) + '에 입상 장려금이 더해집니다. 중학·고교는 연봉 대신 부모님 용돈으로 생활합니다.';
 }
+/* ---------- v3.3: 국가대표 · 병역 카드 ---------- */
+function serviceCardHTML(){
+  if (!S || (S.stage !== 'PRO' && !S.flags.militaryDone && !S.flags.exempt)) return '';
+  const svc = serviceStatusText(S);
+  const next = nextIntlEvent(S);
+  let nextTxt;
+  if (next){
+    const gap = next.year - S.year;
+    nextTxt = next.ic + ' ' + esc(next.name) + ' ' + next.year +
+      (gap <= 0 ? ' · 이번 오프시즌' : ' · ' + gap + '년 뒤') +
+      ' <span class="tiny muted">· 발탁 기준 OVR ' + Math.round(next.need) + '</span>';
+  } else {
+    nextTxt = '예정된 국제대회가 없습니다.';
+  }
+  const badges = intlBadges(S);
+  const tone = S.flags.exempt ? 'green' : (S.flags.militaryDone ? '' : 'gold');
+  return '<div class="card tight" id="hub-intl">' +
+    '<div class="between"><div class="card-title">🇰🇷 국가대표 · 병역</div>' +
+      '<span class="chip sm ' + tone + '" id="hub-service">' + esc(svc) + '</span></div>' +
+    '<div class="small mt8" style="color:var(--text2);line-height:1.5">' + nextTxt + '</div>' +
+    '<p class="tiny muted mt8">' + (S.flags.exempt
+      ? '국가대표 메달로 병역 특례를 받았습니다. 병역 공백 없이 커리어가 이어집니다.'
+      : S.militaryKind === 'active'
+        ? '현역 복무 중입니다. 이 시즌은 경기 없이 지나가고, 복귀 후 자리를 다시 잡아야 합니다.'
+        : S.nation === 'KR' && S.stage === 'PRO'
+          ? '만 26세부터 병역 이벤트가 생깁니다. 아시안 게임 금메달(또는 올림픽 메달)로 면제받을 수 있습니다.'
+          : '미국 국적자는 병역 이벤트가 없습니다.') + '</p>' +
+    (badges.length ? '<div class="chips mt8">' + badges.map(function(b){
+      return '<span class="chip sm ' + (b.tone || '') + '">' + b.ic + ' ' + esc(b.text) + '</span>';
+    }).join('') + '</div>' : '') +
+  '</div>';
+}
 
 function renderHub(){
   if (!S) { show('title'); return; }
@@ -5322,7 +5876,7 @@ function renderHub(){
       }).join('') +
     '</div></div>';
 
-  $('hub-main').innerHTML = card + focusSwapCardHTML(S) + (S.phase === 'decide' ? '' : ladder) + achSummaryHTML() + attrsCard + feedCard;
+  $('hub-main').innerHTML = card + focusSwapCardHTML(S) + (S.phase === 'decide' ? '' : ladder) + serviceCardHTML() + achSummaryHTML() + attrsCard + feedCard;
 
   $$('#hub-main [data-fsopen]').forEach(function(b){ b.addEventListener('click', openFocusSwap); });
 
@@ -5338,7 +5892,7 @@ function renderHub(){
     if (S.phase === 'game' || S.phase === 'simdone'){ show('sim'); return; }
     if (S.phase === 'clutch'){ show('clutch'); return; }
     beginSeasonSetup(S);
-    show(S.phase === 'clutch' ? 'clutch' : 'train');
+    show(S.phase === 'clutch' ? 'clutch' : S.phase === 'result' ? 'result' : 'train');
   });
   const warn = $('hub-phead').querySelector('.chip.red, .chip.gold, .chip.green');
   if (warn) warn.addEventListener('click', () => {
@@ -5743,7 +6297,7 @@ function renderResult(){
 
   const head = '<div class="result-hero">' +
     '<div class="row" style="justify-content:center;gap:10px">' + badgeHTML(team) +
-      '<div style="text-align:left"><div class="season-tag">' + r.label + ' 시즌 · ' + L.short + '</div>' +
+      '<div style="text-align:left"><div class="season-tag">' + r.label + ' 시즌 · ' + (r.leagueShort || L.short) + '</div>' +
       '<div class="role-big">' + r.teamName + ' <em>' + r.roleLabel + '</em></div></div>' +
     '</div>' +
     '<div class="chips mt12" style="justify-content:center">' +
@@ -5789,35 +6343,61 @@ function renderResult(){
 /* v3.1: 아마추어(중학·고교·프렙·대학)는 용돈·장학금 규모에 맞춰 장비 가격이 낮다 */
 const SHOP_MULT = { MS:0.03, HS:0.05, PREP:0.06, UNIV:0.10, UCBL:0.12, KPL:1.4, ABL:3, EBL:5, USB:14, ARMY:1.4 };
 function itemPrice(it){ return Math.round(it.price * (SHOP_MULT[S.league] || 1)); }
+
+function itemCardHTML(it){
+  const isOwned = S.items.indexOf(it.id) >= 0;
+  const price = itemPrice(it);
+  const can = S.money >= price;
+  const r = RARITY[it.rarity] || RARITY.normal;
+  return '<div class="shop-item ' + r.cls + (isOwned ? ' owned' : '') + '" data-item="' + it.id + '">' +
+    '<div class="ic">' + it.ic + '</div>' +
+    '<div class="grow"><div class="between" style="align-items:flex-start"><b>' + it.name + '</b>' +
+      (isOwned ? '<span class="chip sm green">보유</span>' : '<span class="price">' + fmtMoney(price) + '</span>') + '</div>' +
+    '<div class="rarline"><span class="rar ' + r.cls + '">' + r.name + '</span>' +
+      (it.rarity === 'legend' ? '<span class="tiny legendnote">초고가 시그니처</span>' : '') + '</div>' +
+    '<p>' + it.desc + '</p>' +
+    (isOwned ? '' : '<button class="btn btn-sm ' + (can ? (it.rarity === 'legend' ? 'btn-legend' : 'btn-good') : 'btn-secondary') + ' mt8" data-buy="' + it.id + '" style="width:100%"' + (can ? '' : ' disabled') + '>' + (can ? (it.rarity === 'legend' ? '💎 전설 장비 구매' : '구매하기') : '자금 부족') + '</button>') +
+    '</div></div>';
+}
 function renderShop(){
   if (!S){ show('title'); return; }
   $('shop-money').textContent = fmtMoney(S.money);
   const owned = S.items;
-  const list = ITEMS.map(it => {
-    const isOwned = owned.indexOf(it.id) >= 0;
-    const price = itemPrice(it);
-    const can = S.money >= price;
-    return '<div class="shop-item' + (isOwned ? ' owned' : '') + '">' +
-      '<div class="ic">' + it.ic + '</div>' +
-      '<div class="grow"><div class="between" style="align-items:flex-start"><b>' + it.name + '</b>' +
-        (isOwned ? '<span class="chip sm green">보유</span>' : '<span class="price">' + fmtMoney(price) + '</span>') + '</div>' +
-        '<p>' + it.desc + '</p>' +
-        (isOwned ? '' : '<button class="btn btn-sm ' + (can ? 'btn-good' : 'btn-secondary') + ' mt8" data-buy="' + it.id + '" style="width:100%"' + (can ? '' : ' disabled') + '>' + (can ? '구매하기' : '자금 부족') + '</button>') +
-      '</div></div>';
-  }).join('');
+  const byCat = {};
+  ITEM_CATS.forEach(function(c){ byCat[c.k] = []; });
+  ITEMS.forEach(function(it){ (byCat[it.cat] = byCat[it.cat] || []).push(it); });
+  let list = '';
+  ITEM_CATS.forEach(function(c){
+    const arr = byCat[c.k] || [];
+    if (!arr.length) return;
+    const have = arr.filter(function(it){ return owned.indexOf(it.id) >= 0; }).length;
+    list += '<div class="shop-cat"><span class="cic">' + c.ic + '</span><b>' + esc(c.name) + '</b>' +
+      '<span class="cnt">' + have + ' / ' + arr.length + '</span></div>' +
+      '<div class="stack" style="gap:8px">' + arr.map(itemCardHTML).join('') + '</div>';
+  });
   $('shop-body').innerHTML =
     '<div class="card flat tight">' +
     '<div class="between"><span class="small muted">보유 자금</span><span style="font-weight:900;font-size:18px">' + fmtMoney(S.money) + '</span></div>' +
     '<div class="between mt8"><span class="small muted">이번 시즌 ' + esc(incomeShortLabelFor(S.league)) + '</span><span class="small" style="font-weight:900">' + esc(incomeValueText(S)) + '</span></div>' +
     '<p class="tiny muted mt8">' + esc(incomeNote(S)) + '</p>' +
-    '<p class="tiny muted mt8">장비는 영구 효과입니다. 리그가 올라가면 가격도 함께 올라갑니다. 구매 즉시 다음 시즌 성장에 반영됩니다.</p></div>' +
-    '<div class="stack">' + list + '</div>';
+    '<p class="tiny muted mt8">장비는 영구 효과입니다. 리그가 올라가면 가격도 함께 올라갑니다. 구매 즉시 다음 시즌 성장에 반영됩니다.</p>' +
+    '<div class="legendstrip mt8"><span>💎 전설 장비 ' + LEGEND_ITEMS.length + '종</span><span class="tiny muted">비싸지만 커리어를 바꾼다</span></div></div>' +
+    list;
   $$('[data-buy]').forEach(b => b.addEventListener('click', () => {
-    const it = ITEMS.find(x => x.id === b.dataset.buy);
+    const it = ITEM_BY_ID[b.dataset.buy];
+    if (!it) return;
     const price = itemPrice(it);
     if (S.money < price){ toast('자금이 부족합니다'); return; }
-    S.money -= price; S.items.push(it.id);
-    toast(it.name + ' 구매 완료! ' + it.ic);
+    S.money -= price;
+    S.items.push(it.id);
+    if (it.morale) S.morale = clamp((S.morale == null ? 60 : S.morale) + it.morale, 0, 100);
+    const isLegend = it.rarity === 'legend';
+    S.story.push({ age: S.age, tag: isLegend ? '전설 장비' : '장비',
+      text: (isLegend ? '전설의 장비를 손에 넣었다. ' : '') + it.name + ' 구매. ' + it.desc });
+    if (isLegend) S.feed.push(feedLine('던크매거진', `${S.name}, ${it.name} 착용. "이건 좀 다르다."`));
+    /* v3.3: 장비 구매 즉시 업적 판정(전설의 장비 등) */
+    const got = evaluateAchievements(S, null);
+    toast(it.name + ' 구매 완료! ' + it.ic + (got.length ? ' · 업적 +' + got.length : ''));
     saveGame(S);
     renderShop();
   }));
@@ -6004,8 +6584,7 @@ function renderRetire(){
       '</div>' +
       '<div class="mt12"><div class="chip gold" style="font-size:12px">🏀 ' + esc(ri.nick) + '</div></div>' +
       '<div class="mt8"><span class="chip sm gold">🏆 업적 ' + achCount(S) + ' / ' + ACH_TOTAL + '</span>' +
-        ' <span class="chip sm">🏅 명예의 전당 ' + (S.hallRank ? S.hallRank.rank + '위 · 상위 ' + S.hallRank.pct + '%' : '미등록') + '</span></div>' +
-      '<div class="totals">' +
+        ' <span class="chip sm">🏅 명예의 전당 ' + (S.hallRank ? S.hallRank.rank + '위 · 상위 ' + S.hallRank.pct + '%' : '미등록') + '</span></div>' +      '<div class="totals">' +
         '<div><div class="k">프로 시즌</div><div class="v">' + t.seasons + '</div></div>' +
         '<div><div class="k">경기</div><div class="v">' + t.games + '</div></div>' +
         '<div><div class="k">통산 득점</div><div class="v">' + t.points.toLocaleString('ko-KR') + '</div></div>' +
@@ -6018,6 +6597,7 @@ function renderRetire(){
       '</div>' +
       '<div class="divider"></div>' +
       '<div class="chips">' + (aw.length ? aw.map(k => '<span class="chip ' + (AWARDS[k].tone === 'green' ? 'green' : 'gold') + '">' + AWARDS[k].ic + ' ' + AWARDS[k].name + ' ×' + S.awards[k] + '</span>').join('') : '<span class="chip plain">수상 없음</span>') + '</div>' +
+      (intlBadges(S).length ? '<div class="chips mt8" id="retire-intl">' + intlBadges(S).map(b => '<span class="chip ' + (b.tone || '') + '">' + b.ic + ' ' + esc(b.text) + '</span>').join('') + '</div>' : '') +
     '</div>' +
 
     '<div class="card"><div class="card-title">인생 이야기</div>' +
@@ -6047,6 +6627,8 @@ function careerCardText(S){
   lines.push('통산 ' + t.points.toLocaleString('ko-KR') + '득점 · 평균 ' + f1(t.ppg) + '점 ' + f1(t.rpg) + '리바운드 ' + f1(t.apg) + '어시스트');
   lines.push('최고 OVR ' + ri.peakOvr);
   lines.push(aw.length ? '수상: ' + aw.join(', ') : '수상: 없음');
+  const ib = intlBadges(S);
+  if (ib.length) lines.push('국가대표: ' + ib.map(function(b){ return b.text; }).join(', '));
   lines.push('업적: ' + achCount(S) + ' / ' + ACH_TOTAL);
   lines.push('#베스킷로드 #농구커리어');
   return lines.join('\n');
@@ -6162,7 +6744,7 @@ function boot(){
     $$('[data-stage]').forEach(x => x.classList.toggle('on', x.dataset.stage === v));
     $('stage-note').textContent = CR.stage === 'US'
       ? '중학교 동아리 → 미국 프렙스쿨 → UCBL 대학 → USB 드래프트로 이어집니다. 병역 이벤트는 없습니다.'
-      : '중학교 동아리 → 고교 → 대학 → KPL 드래프트 순서로 성장합니다. 만 24세부터 병역 이벤트가 생깁니다.';
+      : '중학교 동아리 → 고교 → 대학 → KPL 드래프트 순서로 성장합니다. 만 26세부터 병역 이벤트가 생기고, 아시안 게임 금메달로 면제받을 수 있습니다.';
   }));
   $$('#seg-physique button').forEach(b => b.addEventListener('click', () => {
     CR.physique = b.dataset.v;
@@ -6256,7 +6838,13 @@ function boot(){
     HEIGHT_ARCHS, HEIGHT_ARCH_BY_ID, AMATEUR_INCOME, ITEMS,
     archOf, archMul, archCpctMul, growHeight, heightGrowing, heightChipText,
     computeIncome, incomeValueText, incomeShortLabelFor, incomeLabelFor,
-    itemPrice, SHOP_MULT, cpct, simSeason, estimatePPG
+    itemPrice, SHOP_MULT, cpct, simSeason, estimatePPG,
+    /* v3.3 */
+    ITEM_BY_ID, ITEM_CATS, RARITY, LEGEND_ITEMS, itemBonus, itemMap, itemSimMul,
+    INTL_DEFS, INTL_BY_KIND, makeIntlEvent, intlForYear, intlEventForSeason,
+    intlCallupScore, intlEligible, nextIntlEvent, intlPct, intlStart, intlResolve,
+    intlFinish, intlBadges, serviceStatusText, startDutySeason, nextEvent, buildQueue,
+    renderShop, serviceCardHTML, simTriggerClutch
   };
 }
 document.addEventListener('DOMContentLoaded', boot);
