@@ -4202,15 +4202,19 @@ function intlCallupScore(S){
   return round1(sc);
 }
 function intlEligible(S, ev){ return intlCallupScore(S) >= ev.need; }
-/* 다음 국제대회(허브 표시용) */
+/* 다음 국제대회(허브 표시용) — 실제로 발탁될 수 있는 대회만 보여 준다 */
 function nextIntlEvent(S){
   if (!S) return null;
-  for (let y = Math.max(S.year, 2026); y <= Math.max(S.year, 2026) + 8; y++){
+  const from = Math.max(S.year, 2026);
+  for (let y = from; y <= from + 8; y++){
     const d = intlForYear(y);
     if (!d) continue;
     if (d.kind === 'AG' && S.nation !== 'KR') continue;
     const ev = makeIntlEvent(d.kind, y);
     if (S.intlDone && S.intlDone[ev.id]) continue;
+    const ageAt = S.age + (y - S.year);
+    if (ageAt < 18 || ageAt > 29) continue;
+    if (d.kind === 'AG' && ageAt > 23 && S.ovr < 78) continue;
     return ev;
   }
   return null;
